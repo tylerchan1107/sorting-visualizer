@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>排序演算法視覺化</title>
+<meta name="claude:search" content="互動式排序演算法視覺化工具，可選擇泡沫排序、選擇排序、插入排序、合併排序、快速排序。以長條圖動畫呈現比較與交換過程，可播放、暫停、單步執行、調整陣列大小與速度，並顯示比較次數與交換次數及時間複雜度。類似 VisuAlgo。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f7;--card:#fff;--head:#f1eff0;--text:#1b1b1f;--muted:#6b6b73;--line:#dcdbe0;--bar:#2575fc;--cmp:#a67c12;--swp:#e2312d;--piv:#7a5cc7;--done:#0a8a5a;--btn:#dbeeff;--btnb:#2575fc;--btnt:#0b3d8f;--play:#9fd0ff;
+color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131316;--card:#1c1c21;--head:#25252b;--text:#ececf0;--muted:#9a9aa5;--line:#34343c;--bar:#4a90ff;--cmp:#e0b030;--swp:#ff5a55;--piv:#a58bff;--done:#2fc58a;--btn:#1f3350;--btnb:#4a90ff;--btnt:#cfe2ff;--play:#2d5a96;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#131316;--card:#1c1c21;--head:#25252b;--text:#ececf0;--muted:#9a9aa5;--line:#34343c;--bar:#4a90ff;--cmp:#e0b030;--swp:#ff5a55;--piv:#a58bff;--done:#2fc58a;--btn:#1f3350;--btnb:#4a90ff;--btnt:#cfe2ff;--play:#2d5a96;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.5}
+.wrap{max-width:960px;margin:0 auto;padding:16px}
+.head{background:var(--head);border-radius:28px;padding:22px 26px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+h1{margin:0;font-size:1.7rem;font-weight:600}
+.sub{margin:4px 0 0;color:var(--muted);font-size:.95rem}
+.stats{display:flex;gap:28px;text-align:center}
+.stats small{color:var(--muted);font-size:.8rem;display:block}
+.stats b{font-size:2.2rem;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.2}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:.88rem;color:var(--muted);width:100%}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.msg{margin:14px 4px 0;min-height:1.6em;color:var(--muted);font-size:.95rem}
+#chart{height:340px;display:flex;align-items:flex-end;gap:3px;padding:26px 4px 0;border-bottom:1px solid var(--line)}
+.b{flex:1;min-width:0;background:var(--bar);border-radius:5px 5px 0 0;position:relative;transition:height .08s}
+.b span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:11px ui-monospace,Menlo,monospace;color:var(--muted);padding-bottom:2px}
+.b.cmp{background:var(--cmp)}.b.swp{background:var(--swp)}.b.piv{background:var(--piv)}.b.done{background:var(--done)}
+.ctrl{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px;margin-top:22px}
+@media(max-width:640px){.ctrl{grid-template-columns:1fr}#chart{height:260px}.stats b{font-size:1.8rem}}
+.row{display:flex;align-items:center;gap:12px}
+.row label{font-size:1rem}
+select{flex:1;padding:12px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{display:inline-flex;align-items:center;gap:6px;padding:11px 18px;border-radius:999px;border:1.5px solid var(--btnb);background:var(--btn);color:var(--btnt);font:inherit;cursor:pointer}
+button.main{background:var(--play)}
+button svg{width:18px;height:18px;fill:currentColor}
+.sl{display:flex;flex-direction:column;gap:6px}
+.sl div{display:flex;justify-content:space-between}
+.sl output{color:var(--muted);font-family:ui-monospace,Menlo,monospace;font-size:.9rem}
+input[type=range]{width:100%;accent-color:var(--bar)}
+.code{margin-top:8px;background:var(--head);border-radius:12px;padding:8px 0;overflow-x:auto;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace}
+.ln{white-space:pre;padding:0 14px;border-left:3px solid transparent}
+.ln.on{background:color-mix(in srgb,var(--cmp) 25%,transparent);border-left-color:var(--cmp);font-weight:600}
+.ln.sw{background:color-mix(in srgb,var(--swp) 22%,transparent);border-left-color:var(--swp)}
+.cnote{margin:6px 14px 0;font-size:.8rem;color:var(--muted)}
+.info{margin-top:24px;background:var(--card);border-radius:20px;padding:18px 22px}
+.info h2{margin:0 0 6px;font-size:1.1rem}
+.info p{margin:0 0 12px;color:var(--muted)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:420px}
+th,td{padding:8px 10px;text-align:center;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+tr.cur td{background:var(--head);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="head">
+  <div>
+   <h1 id="title">快速排序 (Quick Sort)</h1>
+   <p class="sub" id="desc"></p>
+  </div>
+  <div class="stats">
+   <div><small>總比較次數</small><b id="cc">0</b></div>
+   <div><small>總交換 / 寫入</small><b id="sc">0</b></div>
+  </div>
+  <div class="legend">
+   <span><i style="background:var(--bar)"></i>未排序</span>
+   <span><i style="background:var(--cmp)"></i>比較中</span>
+   <span><i style="background:var(--swp)"></i>交換 / 寫入</span>
+   <span><i style="background:var(--piv)"></i>基準點 (Pivot)</span>
+   <span><i style="background:var(--done)"></i>已完成排序</span>
+  </div>
+ </div>
+ <div class="msg" id="msg"></div>
+ <div id="chart" aria-label="排序長條圖"></div>
+
+ <div class="ctrl">
+  <div class="row"><label for="algo">演算法</label>
+   <select id="algo">
+    <option value="bubble">泡沫排序 (Bubble Sort)</option>
+    <option value="selection">選擇排序 (Selection Sort)</option>
+    <option value="insertion">插入排序 (Insertion Sort)</option>
+    <option value="merge">合併排序 (Merge Sort)</option>
+    <option value="quick" selected>快速排序 (Quick Sort)</option>
+   </select></div>
+  <div class="btns">
+   <button class="main" id="play"><svg id="pi" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span id="pt">播放</span></button>
+   <button id="step"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>單步</button>
+   <button id="shuf"><svg viewBox="0 0 24 24"><path d="M10.6 9.2L5.4 4 4 5.4l5.2 5.2 1.4-1.4zM14.5 4l2.0 2-12.5 12.6L5.4 20 18 7.5l2 2V4h-5.5zm.3 10.8l-1.4 1.4 3.6 3.6-2 2H20v-5.5l-2 2-3.2-3.5z"/></svg>重新洗牌</button>
+  </div>
+  <div class="sl"><div><label for="size">陣列大小</label><output id="so"></output></div><input type="range" id="size" min="5" max="60" value="25"></div>
+  <div class="sl"><div><label for="spd">播放速度</label><output id="vo"></output></div><input type="range" id="spd" min="1" max="100" value="50"></div>
+ </div>
+
+ <div class="info"><h2>C 語言程式碼（同步高亮目前執行行）</h2><p class="cnote">黃色＝比較，紅色＝交換／寫入。swap(&amp;x, &amp;y) 為交換兩個 int 的輔助函式。</p><div class="code" id="code"></div></div>
+ <div class="info">
+  <h2>時間複雜度比較</h2>
+  <p id="how"></p>
+  <div class="tw"><table>
+   <thead><tr><th>演算法</th><th>最佳</th><th>平均</th><th>最差</th><th>空間</th><th>穩定</th></tr></thead>
+   <tbody id="tb"></tbody>
+  </table></div>
+ </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const INFO={
+ bubble:{n:'泡沫排序 (Bubble Sort)',d:'反覆比較相鄰元素，順序錯誤就交換，最大值像泡泡一樣浮到尾端',t:['O(n)','O(n²)','O(n²)','O(1)','是'],h:'每一輪從左到右比較相鄰兩個數，把較大的往右換，一輪結束後最大值就定位。若某輪完全沒有交換，代表已排好，可提前結束。'},
+ selection:{n:'選擇排序 (Selection Sort)',d:'每輪從未排序區間挑出最小值，放到已排序區間的尾端',t:['O(n²)','O(n²)','O(n²)','O(1)','否'],h:'每一輪掃描剩餘元素找到最小值，再與目前位置交換。交換次數少（最多 n-1 次），但比較次數固定。'},
+ insertion:{n:'插入排序 (Insertion Sort)',d:'把每個新元素插入左側已排序序列中的正確位置，像整理手上的撲克牌',t:['O(n)','O(n²)','O(n²)','O(1)','是'],h:'取出下一個元素，與左邊已排序的元素由右往左比較並交換，直到找到適合的位置。資料幾乎排好時非常快。'},
+ merge:{n:'合併排序 (Merge Sort)',d:'分治法：不斷對半切開，排好各半後再合併，時間複雜度穩定 O(n log n)',t:['O(n log n)','O(n log n)','O(n log n)','O(n)','是'],h:'遞迴地把陣列分成左右兩半各自排序，再用雙指標把兩個有序序列合併。合併時需要額外空間，圖中紅色代表把值寫回陣列。'},
+ quick:{n:'快速排序 (Quick Sort)',d:'挑選基準點 (Pivot) 分割左右子陣列，平均時間複雜度 O(n log n)',t:['O(n log n)','O(n log n)','O(n²)','O(log n)','否'],h:'以最右邊元素當基準點，把比它小的換到左側，最後把基準點放到正確位置，再遞迴處理左右兩邊。基準點選得差（如已排序資料）會退化成 O(n²)。'}
+};
+let S,gen,orig=[],timer=null,running=false,finished=false,bars=[];
+
+function newState(a){S={a:a.slice(),cmp:[],swp:[],piv:-1,done:new Set(),comps:0,swaps:0,msg:'按下「播放」或「單步」開始',line:-1}}
+function sw(i,j,ln){const a=S.a;[a[i],a[j]]=[a[j],a[i]];S.swaps++;S.cmp=[];S.swp=[i,j];S.line=ln}
+function cp(i,j,m,ln){S.cmp=[i,j];S.swp=[];S.comps++;S.msg=m;S.line=ln}
+
+const ALG={
+*bubble(){const a=S.a,n=a.length;
+ for(let i=0;i<n-1;i++){let s=false;
+  for(let j=0;j<n-1-i;j++){cp(j,j+1,`比較 ${a[j]} 與 ${a[j+1]}`,4);yield;
+   if(a[j]>a[j+1]){sw(j,j+1,5);s=true;S.msg=`${a[j+1]} 比 ${a[j]} 大，交換位置`;yield}}
+  S.done.add(n-1-i);if(!s)break}},
+*selection(){const a=S.a,n=a.length;
+ for(let i=0;i<n-1;i++){let m=i;
+  for(let j=i+1;j<n;j++){cp(m,j,`比較目前最小值 ${a[m]} 與 ${a[j]}`,4);yield;if(a[j]<a[m])m=j}
+  if(m!==i){sw(i,m,8);S.msg=`把最小值 ${a[i]} 換到位置 ${i}`;yield}
+  S.done.add(i)}},
+*insertion(){const a=S.a,n=a.length;
+ for(let i=1;i<n;i++){
+  for(let j=i;j>0;j--){cp(j-1,j,`比較 ${a[j-1]} 與 ${a[j]}`,3);yield;
+   if(a[j-1]>a[j]){sw(j-1,j,4);S.msg=`${a[j]} 往左移一格`;yield}else break}}},
+*merge(){const a=S.a;
+ function* ms(l,r){if(l>=r)return;const m=(l+r)>>1;
+  yield* ms(l,m);yield* ms(m+1,r);
+  const L=a.slice(l,m+1),R=a.slice(m+1,r+1);let i=0,j=0,k=l;
+  const put=function*(v,ln){a[k]=v;S.swaps++;S.cmp=[];S.swp=[k];S.line=ln;S.msg=`把 ${v} 寫入位置 ${k}`;yield;k++};
+  while(i<L.length&&j<R.length){cp(l+i,m+1+j,`比較左半 ${L[i]} 與右半 ${R[j]}`,8);yield;yield* (L[i]<=R[j]?put(L[i++],9):put(R[j++],11))}
+  while(i<L.length)yield* put(L[i++],13);
+  while(j<R.length)yield* put(R[j++],14)}
+ yield* ms(0,a.length-1)},
+*quick(){const a=S.a;
+ function* qs(lo,hi){
+  if(lo>hi)return;
+  if(lo===hi){S.done.add(lo);return}
+  const p=a[hi];S.piv=hi;let i=lo;
+  for(let j=lo;j<hi;j++){cp(j,hi,`比較 ${a[j]} 與基準點 ${p}`,4);yield;
+   if(a[j]<p){if(i!==j){sw(i,j,5);S.msg=`${a[i]} 小於基準點，換到左側`;yield}i++}}
+  if(i!==hi){sw(i,hi,9);S.msg=`基準點 ${p} 就定位`;yield}
+  S.piv=-1;S.done.add(i);
+  yield* qs(lo,i-1);yield* qs(i+1,hi)}
+ yield* qs(0,a.length-1)}
+};
+
+const CODE={
+bubble:['void bubble_sort(int a[], int n) {','    for (int i = 0; i < n - 1; i++) {','        int swapped = 0;','        for (int j = 0; j < n - 1 - i; j++) {','            if (a[j] > a[j + 1]) {          // 比較','                swap(&a[j], &a[j + 1]);     // 交換','                swapped = 1;','            }','        }','        if (!swapped) break;','    }','}'],
+selection:['void selection_sort(int a[], int n) {','    for (int i = 0; i < n - 1; i++) {','        int min = i;','        for (int j = i + 1; j < n; j++) {','            if (a[j] < a[min])              // 比較','                min = j;','        }','        if (min != i)','            swap(&a[i], &a[min]);           // 交換','    }','}'],
+insertion:['void insertion_sort(int a[], int n) {','    for (int i = 1; i < n; i++) {','        for (int j = i; j > 0; j--) {','            if (a[j - 1] > a[j])            // 比較','                swap(&a[j - 1], &a[j]);     // 交換','            else','                break;','        }','    }','}'],
+merge:['void merge_sort(int a[], int l, int r) {','    if (l >= r) return;','    int m = (l + r) / 2;','    merge_sort(a, l, m);','    merge_sort(a, m + 1, r);','    // 先把 a[l..r] 複製到 tmp，再合併回 a','    int i = l, j = m + 1, k = l;','    while (i <= m && j <= r) {','        if (tmp[i] <= tmp[j])               // 比較','            a[k++] = tmp[i++];              // 寫入','        else','            a[k++] = tmp[j++];              // 寫入','    }','    while (i <= m) a[k++] = tmp[i++];       // 寫入','    while (j <= r) a[k++] = tmp[j++];       // 寫入','}'],
+quick:['void quick_sort(int a[], int lo, int hi) {','    if (lo >= hi) return;','    int p = a[hi], i = lo;                  // p 是基準點','    for (int j = lo; j < hi; j++) {','        if (a[j] < p) {                     // 比較','            swap(&a[i], &a[j]);             // 交換','            i++;','        }','    }','    swap(&a[i], &a[hi]);                    // 基準點就定位','    quick_sort(a, lo, i - 1);','    quick_sort(a, i + 1, hi);','}']};
+let codeEls=[];
+function buildCode(){const c=$('code');c.innerHTML='';codeEls=CODE[$('algo').value].map(t=>{const d=document.createElement('div');d.className='ln';d.textContent=t;c.appendChild(d);return d})}
+function hlCode(){codeEls.forEach((e,i)=>{const h=i===S.line;e.classList.toggle('on',h&&!S.swp.length);e.classList.toggle('sw',h&&S.swp.length>0)})}
+function build(){const c=$('chart');c.innerHTML='';bars=S.a.map(()=>{const d=document.createElement('div');d.className='b';const s=document.createElement('span');d.appendChild(s);c.appendChild(d);return d});}
+function render(){
+ const n=S.a.length,lab=n<=40;
+ S.a.forEach((v,i)=>{const b=bars[i];b.style.height=v+'%';b.firstChild.textContent=lab?v:'';
+  b.className='b'+(S.swp.includes(i)?' swp':S.piv===i?' piv':S.cmp.includes(i)?' cmp':S.done.has(i)?' done':'')});
+ $('cc').textContent=S.comps;hlCode();$('sc').textContent=S.swaps;$('msg').textContent=S.msg;
+}
+function setPlaying(v){running=v;clearTimeout(timer);
+ $('pt').textContent=v?'暫停':'播放';
+ $('pi').innerHTML=v?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>'}
+function finish(){finished=true;S.a.forEach((_,i)=>S.done.add(i));S.cmp=[];S.swp=[];S.piv=-1;S.line=-1;S.msg='排序完成！';setPlaying(false)}
+function step(){if(finished)return;if(gen.next().done)finish();render()}
+function delay(){return Math.round(1000*Math.pow(0.004,$('spd').value/100))}
+function tick(){const v=+$('spd').value,k=v>85?Math.ceil((v-85)/3):1;
+ for(let i=0;i<k&&!finished;i++)step();
+ if(running&&!finished)timer=setTimeout(tick,delay())}
+function reset(){setPlaying(false);newState(orig);gen=ALG[$('algo').value]();finished=false;
+ const f=INFO[$('algo').value];$('title').textContent=f.n;$('desc').textContent=f.d;$('how').textContent=f.h;
+ $('tb').innerHTML=Object.keys(INFO).map(k=>`<tr class="${k===$('algo').value?'cur':''}"><td>${INFO[k].n.split(' ')[0]}</td>${INFO[k].t.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('');
+ build();buildCode();render()}
+function shuffle(){const n=+$('size').value;orig=Array.from({length:n},()=>5+Math.floor(Math.random()*95));reset()}
+
+$('play').onclick=()=>{
+ if(running){setPlaying(false);return}
+ if(finished)reset();
+ setPlaying(true);tick()};
+$('step').onclick=()=>{setPlaying(false);if(finished)reset();step()};
+$('shuf').onclick=shuffle;
+$('algo').onchange=reset;
+$('size').oninput=()=>{$('so').textContent=$('size').value+' 筆';shuffle()};
+$('spd').oninput=()=>{const v=+$('spd').value;$('vo').textContent=(v<34?'慢速':v<67?'中等':'快速')+` (${v}%)`};
+$('so').textContent='25 筆';$('spd').oninput();shuffle();
+</script>
+</body>
+</html>
